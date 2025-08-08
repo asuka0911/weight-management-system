@@ -1,0 +1,42 @@
+<!-- admin_grade.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>指定年級</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="fitbit-container">
+    <div class="fitbit-header">
+      <h1>體重管理系統</h1>
+    </div>
+    <div class="fitbit-content">
+      <div class="fitbit-card">
+        <div class="fitbit-card-content">
+          <h2 class="fitbit-title">選擇指定年級</h2>
+          <button class="fitbit-button" style="margin-bottom: 0.5rem;">7 年級</button>
+          <button class="fitbit-button" style="margin-bottom: 0.5rem;">8 年級</button>
+          <button class="fitbit-button" style="margin-bottom: 0.5rem;">9 年級</button>
+          <div style="margin-top: 1.5rem;">
+            <button class="fitbit-button" onclick="location.href='admin.html'">返回管理頁面</button>
+            <button class="fitbit-button secondary" style="margin-top: 0.5rem;" onclick="location.href='index.html'">返回首頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // 設置年級按鈕的點擊事件
+    document.querySelectorAll('.fitbit-button').forEach(button => {
+      if (button.textContent.includes('年級')) {
+        button.addEventListener('click', function() {
+          const grade = this.textContent.trim();
+          location.href = `admin_view_all.html?grade=${encodeURIComponent(grade)}`;
+        });
+      }
+    });
+  </script>
+</body>
+</html>

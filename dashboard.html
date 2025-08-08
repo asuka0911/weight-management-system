@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>體重紀錄頁面</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="fitbit-container">
+    <div class="fitbit-header">
+      <h1>體重管理系統</h1>
+    </div>
+    <div class="fitbit-content">
+      <div class="fitbit-card">
+        <div class="fitbit-card-content">
+          <h2 class="fitbit-title">今日體重紀錄</h2>
+          <div id="today"></div>
+          <div id="userInfo" class="fitbit-note" style="margin-bottom: 1rem;"></div>
+          <input type="number" id="weightInput" placeholder="請輸入今日體重 (kg)" class="fitbit-input">
+          <button onclick="submitWeight()" class="fitbit-button">送出</button>
+          <div id="records"></div>
+          <div class="fitbit-note">
+            <button onclick="goSettings()" class="fitbit-button secondary">設定目標</button>
+            <button onclick="goHome()" class="fitbit-button secondary" style="margin-top: 0.5rem;">返回首頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const code = localStorage.getItem("login_code") || "";
+    const todayEl = document.getElementById("today");
+    const recordEl = document.getElementById("records");
+    const userInfoEl = document.getElementById("userInfo");
+    let settings = {};
+    let records = [];
+    let userData = null;
+
+    async function fetchData() {
+      try {
+        // 獲取用戶信息
+        const usersResponse = await fetch('/users');
+        const users = await usersResponse.json();
+        userData = users.find(user => user.code === code);
+        
+        // 顯示用戶信息
+        if (userData) {
+          userInfoEl.innerHTML = `歡迎，${userData.code} ${userData.name} (${userData.grade})`;
+        } else {
+          userInfoEl.innerHTML = `歡迎，編號 ${code}`;
+        }
+        
+        // 獲取設定
+        const settingsResponse = await fetch(`/settings/${code}`);
+        settings = await settingsResponse.json();
+        
+        // 獲取記錄
+        const recordsResponse = await fetch(`/records/${code}`);
+        records = await recordsResponse.json();
+        
+        renderRecords();
+      } catch (error) {
+        console.error('獲取數據失敗:', error);
+      }
+    }
+
+    function renderRecords() {
+      let html = '';
+      const today = new Date();
+      
+      records.forEach(r => {
+        const date = r.date;
+        const diff = settings.goalWeight ? (r.weight - settings.goalWeight).toFixed(1) : 'N/A';
+        
+        // 計算比賽還有幾天
+        let daysLeft = '';
+        if (settings.goalDate) {
+          const goalDate = new Date(settings.goalDate);
+          const daysRemaining = Math.ceil((goalDate - today) / (1000 * 60 * 60 * 24));
+          daysLeft = ` 比賽還有${daysRemaining > 0 ? daysRemaining : 0}天`;
+        }
+        
+        // 新的格式，使用較小字體並確保在一行內顯示
+        html += `<div class="fitbit-record" style="font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0.5rem 0.75rem;">${date} 體重:${r.weight} kg${daysLeft} 目標差距：${diff !== 'N/A' ? (diff > 0 ? '+' : '') + diff + ' kg' : '未設定目標'}</div>`;
+      });
+      
+      recordEl.innerHTML = html || '<div class="fitbit-note">尚無記錄</div>';
+    }
+
+    async function submitWeight() {
+      const weight = parseFloat(document.getElementById("weightInput").value);
+      if (!weight) return;
+      const date = new Date().toISOString().slice(0, 10);
+      
+      // 添加新記錄到數組開頭
+      records.unshift({ date, weight });
+      
+      try {
+        // 保存到後端
+        await fetch(`/records/${code}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(records)
+        });
+        
+        // 清空輸入框
+        document.getElementById("weightInput").value = '';
+        renderRecords();
+      } catch (error) {
+        console.error('保存記錄失敗:', error);
+        alert('保存失敗，請重試');
+      }
+    }
+
+    function goSettings() {
+      window.location.href = "settings.html";
+    }
+
+    function goHome() {
+      window.location.href = "index.html";
+    }
+
+    // 頁面加載時獲取數據
+    fetchData();
+  </script>
+</body>
+</html>

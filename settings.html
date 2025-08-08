@@ -1,0 +1,98 @@
+<!-- settings.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>設定目標</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="fitbit-container">
+    <div class="fitbit-header">
+      <h1>體重管理系統</h1>
+    </div>
+    <div class="fitbit-content">
+      <div class="fitbit-card">
+        <div class="fitbit-card-content">
+          <h2 class="fitbit-title">設定目標</h2>
+          <input type="number" id="goalWeight" placeholder="目標體重 (kg)" class="fitbit-input">
+          <input type="date" id="goalDate" class="fitbit-input">
+          <button onclick="saveSettings()" id="saveButton" class="fitbit-button">儲存</button>
+          <div id="saveStatus" style="margin-top: 10px; display: none; color: #3498db; font-weight: bold; padding: 8px; border-radius: 4px; background-color: #eaf2f8;">儲存中...</div>
+          <div class="fitbit-note">
+            <button onclick="backToDashboard()" class="fitbit-button secondary">返回紀錄頁</button>
+            <button onclick="goHome()" class="fitbit-button secondary" style="margin-top: 0.5rem;">返回首頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const code = localStorage.getItem("login_code") || "";
+    const goalWeightEl = document.getElementById("goalWeight");
+    const goalDateEl = document.getElementById("goalDate");
+
+    async function saveSettings() {
+      const weight = parseFloat(goalWeightEl.value);
+      const date = goalDateEl.value;
+      if (!weight || !date) return alert("請填寫完整");
+      
+      const settings = { goalWeight: weight, goalDate: date };
+      
+      // 顯示儲存中狀態
+      const saveButton = document.getElementById("saveButton");
+      const saveStatus = document.getElementById("saveStatus");
+      saveButton.disabled = true;
+      saveStatus.style.display = "block";
+      
+      try {
+        // 保存到後端
+        await fetch(`/settings/${code}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(settings)
+        });
+        
+        saveStatus.textContent = "儲存成功！";
+        setTimeout(() => {
+          // 保存成功後跳轉到儀表板頁面
+          window.location.href = "dashboard.html";
+        }, 1000); // 延遲1秒跳轉，讓用戶看到成功訊息
+      } catch (error) {
+        console.error('保存設定失敗:', error);
+        saveStatus.textContent = "保存失敗，請重試";
+        saveButton.disabled = false;
+        setTimeout(() => {
+          saveStatus.style.display = "none";
+        }, 3000);
+      }
+    }
+
+    function backToDashboard() {
+      window.location.href = "dashboard.html";
+    }
+
+    function goHome() {
+      window.location.href = "index.html";
+    }
+
+    async function loadSettings() {
+      try {
+        // 從後端獲取設定
+        const response = await fetch(`/settings/${code}`);
+        const settings = await response.json();
+        
+        if (settings.goalWeight) goalWeightEl.value = settings.goalWeight;
+        if (settings.goalDate) goalDateEl.value = settings.goalDate;
+      } catch (error) {
+        console.error('獲取設定失敗:', error);
+      }
+    }
+    
+    // 頁面加載時獲取設定
+    loadSettings();
+  </script>
+</body>
+</html>

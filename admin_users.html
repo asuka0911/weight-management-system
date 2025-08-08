@@ -1,0 +1,364 @@
+<!-- admin_users.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理使用者</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    input, select { padding: 0.5rem; margin: 0.5rem 0; width: calc(33.33% - 1rem); display: inline-block; }
+    .fitbit-button.small { padding: 0.3rem 0.5rem; font-size: 0.8rem; width: auto; }
+    
+    /* 年級篩選樣式 */
+    .grade-filter {
+      display: flex;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .grade-filter label {
+      margin-right: 1.5rem;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .grade-filter input[type="radio"] {
+      width: auto;
+      margin-right: 0.5rem;
+    }
+    
+    /* 匯入匯出按鈕樣式 */
+    .import-export {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 1rem;
+    }
+    .import-export .fitbit-button {
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="fitbit-container">
+    <div class="fitbit-header">
+      <h1>體重管理系統</h1>
+    </div>
+    <div class="fitbit-content">
+      <div class="fitbit-card">
+        <div class="fitbit-card-content">
+          <h2 class="fitbit-title">管理使用者</h2>
+          
+          <!-- 年級篩選 -->
+          <div class="grade-filter">
+            <label><input type="radio" name="gradeFilter" value="all" checked> 全部年級</label>
+            <label><input type="radio" name="gradeFilter" value="7年級"> 7年級</label>
+            <label><input type="radio" name="gradeFilter" value="8年級"> 8年級</label>
+            <label><input type="radio" name="gradeFilter" value="9年級"> 9年級</label>
+          </div>
+          
+          <!-- 匯入匯出按鈕 -->
+          <div class="import-export">
+            <button class="fitbit-button small" id="exportBtn" onclick="exportUsers()">匯出使用者名單</button>
+            <button class="fitbit-button small" id="importBtn" onclick="document.getElementById('importFile').click()">匯入使用者名單</button>
+            <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importUsers(this)">
+          </div>
+          
+          <table class="fitbit-table">
+            <thead>
+              <tr><th>編號</th><th>名字</th><th>年級</th><th>操作</th></tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+          </table>
+          <input type="text" id="newCode" placeholder="編號" class="fitbit-input" style="width: calc(33.33% - 1rem);">
+          <input type="text" id="newName" placeholder="名字" class="fitbit-input" style="width: calc(33.33% - 1rem);">
+          <select id="newGrade" class="fitbit-input" style="width: calc(33.33% - 1rem);">
+            <option value="7年級">7年級</option>
+            <option value="8年級">8年級</option>
+            <option value="9年級">9年級</option>
+          </select>
+          <br>
+          <button class="fitbit-button" onclick="addUser()">新增使用者</button>
+          <button class="fitbit-button" style="margin-top: 0.5rem;" onclick="location.href='admin.html'">返回管理頁面</button>
+          <button class="fitbit-button secondary" style="margin-top: 0.5rem;" onclick="location.href='index.html'">返回首頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編輯使用者模態框 -->
+  <div id="editModal" class="fitbit-modal">
+    <div class="fitbit-modal-content">
+      <h3 class="fitbit-modal-title">編輯使用者</h3>
+      <input type="text" id="editCode" placeholder="編號" class="fitbit-input" style="width: 100%;">
+      <input type="text" id="editName" placeholder="名字" class="fitbit-input" style="width: 100%;">
+      <select id="editGrade" class="fitbit-input" style="width: 100%;">
+        <option value="7年級">7年級</option>
+        <option value="8年級">8年級</option>
+        <option value="9年級">9年級</option>
+      </select>
+      <div class="fitbit-modal-buttons">
+        <button class="fitbit-button" onclick="saveEdit()">儲存</button>
+        <button class="fitbit-button secondary" onclick="closeEditModal()">取消</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+    // 從 API 載入使用者資料
+    async function loadUsers() {
+      try {
+        // 從API獲取使用者資料
+        const response = await fetch('/users');
+        const users = await response.json();
+        
+        // 更新本地存儲
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        // 根據選擇的年級篩選使用者
+        const selectedGrade = document.querySelector('input[name="gradeFilter"]:checked').value;
+        let filteredUsers = users;
+        
+        if (selectedGrade !== 'all') {
+          filteredUsers = users.filter(user => user.grade === selectedGrade);
+        }
+        
+        const tableBody = document.getElementById('userTable');
+        tableBody.innerHTML = '';
+      
+        filteredUsers.forEach((user, index) => {
+          // 使用原始索引，而不是篩選後的索引
+          const originalIndex = users.findIndex(u => u.code === user.code);
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${user.code}</td>
+            <td>${user.name}</td>
+            <td>${user.grade}</td>
+            <td>
+              <button class="fitbit-button small" onclick="editUser(${originalIndex})" style="margin-right: 5px;">編輯</button>
+              <button class="fitbit-button small" onclick="removeUser(${originalIndex})">移除</button>
+            </td>
+          `;
+          tableBody.appendChild(row);
+        });
+      } catch (error) {
+        console.error('載入使用者資料失敗:', error);
+        alert('載入使用者資料失敗，請重新整理頁面');
+      }
+    }
+
+    // 新增使用者
+    async function addUser() {
+      const code = document.getElementById('newCode').value;
+      const name = document.getElementById('newName').value;
+      const grade = document.getElementById('newGrade').value;
+      
+      if (!code || !name) {
+        alert('請填寫完整資料');
+        return;
+      }
+      
+      try {
+        // 使用POST API新增使用者
+        await fetch('/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name, grade })
+        });
+        
+        // 更新本地存儲
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        users.push({ code, name, grade });
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        // 清空輸入欄位
+        document.getElementById('newCode').value = '';
+        document.getElementById('newName').value = '';
+        
+        loadUsers();
+      } catch (error) {
+        console.error('新增使用者失敗:', error);
+        alert('新增失敗，請重試');
+      }
+    }
+
+    // 移除使用者
+    async function removeUser(index) {
+      try {
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        const userCode = users[index].code;
+        
+        // 使用DELETE API移除使用者
+        await fetch(`/users/${userCode}`, {
+          method: 'DELETE'
+        });
+        
+        // 更新本地存儲
+        users.splice(index, 1);
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        loadUsers();
+      } catch (error) {
+        console.error('移除使用者失敗:', error);
+        alert('移除失敗，請重試');
+      }
+    }
+
+    // 編輯使用者變數
+    let currentEditIndex = -1;
+
+    // 打開編輯模態框
+    function editUser(index) {
+      const users = JSON.parse(localStorage.getItem('users')) || [];
+      const user = users[index];
+      
+      // 填充表單
+      document.getElementById('editCode').value = user.code;
+      document.getElementById('editName').value = user.name;
+      document.getElementById('editGrade').value = user.grade;
+      
+      // 記錄當前編輯的索引
+      currentEditIndex = index;
+      
+      // 顯示模態框
+      document.getElementById('editModal').style.display = 'block';
+    }
+
+    // 保存編輯
+    async function saveEdit() {
+      if (currentEditIndex === -1) return;
+      
+      const code = document.getElementById('editCode').value;
+      const name = document.getElementById('editName').value;
+      const grade = document.getElementById('editGrade').value;
+      
+      if (!code || !name) {
+        alert('請填寫完整資料');
+        return;
+      }
+      
+      try {
+        // 使用PUT API更新使用者資料
+        await fetch(`/users/${currentEditIndex}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name, grade })
+        });
+        
+        // 更新本地存儲
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        users[currentEditIndex] = { code, name, grade };
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        // 關閉模態框
+        closeEditModal();
+        
+        // 重新載入使用者列表
+        loadUsers();
+      } catch (error) {
+        console.error('更新使用者失敗:', error);
+        alert('更新失敗，請重試');
+      }
+    }
+
+    // 關閉編輯模態框
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+      currentEditIndex = -1;
+    }
+
+    // 匯出使用者名單
+    function exportUsers() {
+      try {
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        const dataStr = JSON.stringify(users, null, 2);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        
+        const exportFileDefaultName = 'users_' + new Date().toISOString().slice(0, 10) + '.json';
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+      } catch (error) {
+        console.error('匯出使用者名單失敗:', error);
+        alert('匯出失敗，請重試');
+      }
+    }
+    
+    // 匯入使用者名單
+    async function importUsers(input) {
+      try {
+        const file = input.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const users = JSON.parse(e.target.result);
+            
+            if (!Array.isArray(users)) {
+              alert('檔案格式錯誤，請確保是有效的使用者名單 JSON 檔案');
+              return;
+            }
+            
+            // 驗證每個使用者資料
+            const validUsers = users.filter(user => 
+              user && typeof user === 'object' && 
+              user.code && typeof user.code === 'string' && 
+              user.name && typeof user.name === 'string' && 
+              user.grade && typeof user.grade === 'string'
+            );
+            
+            if (validUsers.length === 0) {
+              alert('檔案中沒有有效的使用者資料');
+              return;
+            }
+            
+            // 確認匯入
+            if (confirm(`確定要匯入 ${validUsers.length} 位使用者資料嗎？這將覆蓋現有資料。`)) {
+              // 使用 API 更新使用者資料
+              await fetch('/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(validUsers)
+              });
+              
+              // 更新本地存儲
+              localStorage.setItem('users', JSON.stringify(validUsers));
+              
+              alert('匯入成功！');
+              loadUsers();
+            }
+          } catch (error) {
+            console.error('解析匯入檔案失敗:', error);
+            alert('匯入失敗，請確保檔案格式正確');
+          }
+        };
+        reader.readAsText(file);
+        
+        // 清空 input 以便再次選擇同一個檔案
+        input.value = '';
+      } catch (error) {
+        console.error('匯入使用者名單失敗:', error);
+        alert('匯入失敗，請重試');
+      }
+    }
+    
+    // 設置年級篩選事件
+    function setupGradeFilter() {
+      const radioButtons = document.querySelectorAll('input[name="gradeFilter"]');
+      radioButtons.forEach(radio => {
+        radio.addEventListener('change', loadUsers);
+      });
+    }
+    
+    // 頁面載入時顯示使用者列表
+    window.onload = () => {
+      loadUsers();
+      setupGradeFilter();
+    };
+  </script>
+
+</body>
+</html>

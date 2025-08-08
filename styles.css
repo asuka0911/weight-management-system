@@ -1,0 +1,181 @@
+/* Fitbit風格的共用CSS */
+body {
+  font-family: "Segoe UI", sans-serif;
+  background-color: #2c3e50; /* 深藍色背景 */
+  margin: 0;
+  padding: 0;
+  color: #333;
+}
+
+.fitbit-container {
+  max-width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fitbit-header {
+  width: 100%;
+  background-color: #1a2530;
+  color: white;
+  padding: 1rem 0;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.fitbit-content {
+  flex: 1;
+  width: 100%;
+  max-width: 800px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.fitbit-card {
+  width: 90%; /* 縮減寬度，兩側留空間 */
+  max-width: 450px; /* 減少最大寬度 */
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem 1.5rem 1.5rem 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  margin: 20px auto;
+  height: 400px; /* 固定高度 */
+  /* 使用更好的滾動條解決方案 */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.fitbit-card-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 10px; /* 為滾動條預留空間 */
+}
+
+.fitbit-title {
+  text-align: center;
+  color: #00b0b9; /* Fitbit藍綠色 */
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.fitbit-input {
+  width: 100%;
+  padding: 0.75rem;
+  margin-top: 1rem;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.fitbit-button {
+  width: 100%;
+  padding: 0.75rem;
+  margin-top: 1rem;
+  border-radius: 8px;
+  border: none;
+  font-size: 1rem;
+  background-color: #00b0b9; /* Fitbit藍綠色 */
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.fitbit-button:hover {
+  background-color: #008e96;
+}
+
+.fitbit-button.secondary {
+  background-color: #7f8c8d;
+}
+
+.fitbit-button.secondary:hover {
+  background-color: #6c7879;
+}
+
+.fitbit-record {
+  background: #f9f9f9;
+  padding: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  border-radius: 8px;
+  border-left: 4px solid #00b0b9;
+}
+
+.fitbit-note {
+  text-align: center;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: #7f8c8d;
+}
+
+.fitbit-divider {
+  width: 100%;
+  height: 1px;
+  background-color: #ddd;
+  margin: 1.5rem 0;
+}
+
+/* 管理頁面按鈕網格 */
+.fitbit-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+  width: 100%;
+}
+
+/* 模態框樣式 */
+.fitbit-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  z-index: 1000;
+}
+
+.fitbit-modal-content {
+  background-color: white;
+  margin: 15% auto;
+  padding: 1.5rem;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 350px;
+}
+
+.fitbit-modal-title {
+  text-align: center;
+  color: #00b0b9;
+  margin-bottom: 1rem;
+}
+
+.fitbit-modal-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+/* 表格樣式 */
+.fitbit-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+
+.fitbit-table th, .fitbit-table td {
+  border: 1px solid #ddd;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.fitbit-table th {
+  background: #f0f0f0;
+  color: #00b0b9;
+}

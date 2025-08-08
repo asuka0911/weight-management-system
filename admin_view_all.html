@@ -1,0 +1,162 @@
+<!-- admin_view_all.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>查看所有選手</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .section { margin-bottom: 1.5rem; }
+    .section h3 { color: #00b0b9; margin-bottom: 0.5rem; }
+    .not-achieved { color: #ff0000; }
+    .fitbit-record {
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="fitbit-container">
+    <div class="fitbit-header">
+      <h1>體重管理系統</h1>
+    </div>
+    <div class="fitbit-content">
+      <div class="fitbit-card">
+        <div class="fitbit-card-content">
+          <h2 class="fitbit-title">所有選手（按年級分類）</h2>
+          <div class="section">
+            <h3>7 年級</h3>
+            <div id="grade7"></div>
+          </div>
+          <div class="section">
+            <h3>8 年級</h3>
+            <div id="grade8"></div>
+          </div>
+          <div class="section">
+            <h3>9 年級</h3>
+            <div id="grade9"></div>
+          </div>
+          <button class="fitbit-button" onclick="location.href='admin.html'">返回管理頁面</button>
+          <button class="fitbit-button secondary" style="margin-top: 0.5rem;" onclick="location.href='index.html'">返回首頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let users = [];
+    
+    // 從伺服器載入使用者資料
+    async function loadUsers() {
+      try {
+        const response = await fetch('/users');
+        users = await response.json();
+        
+        // 檢查 URL 參數是否有指定年級
+        const urlParams = new URLSearchParams(window.location.search);
+        const gradeParam = urlParams.get('grade');
+        
+        if (gradeParam) {
+          // 如果有指定年級，只顯示該年級
+          const gradeNumber = gradeParam.match(/\d+/)[0]; // 從「7 年級」中提取數字 7
+          if (gradeNumber) {
+            // 隱藏其他年級的區塊
+            document.querySelectorAll('.section').forEach(section => {
+              if (!section.querySelector(`h3`).textContent.includes(gradeNumber)) {
+                section.style.display = 'none';
+              }
+            });
+            // 更新標題
+            document.querySelector('.fitbit-title').textContent = `${gradeParam} 選手`;
+            // 只渲染指定年級
+            renderByGrade(parseInt(gradeNumber));
+          }
+        } else {
+          // 初始化頁面，顯示所有年級
+          renderByGrade(7);
+          renderByGrade(8);
+          renderByGrade(9);
+        }
+      } catch (error) {
+        console.error('載入使用者資料失敗:', error);
+      }
+    }
+
+    // 取得最後一筆紀錄
+    async function getLastRecord(code) {
+      try {
+        const response = await fetch(`/records/${code}`);
+        const records = await response.json();
+        return records[0] || null;
+      } catch (error) {
+        console.error(`載入 ${code} 的紀錄失敗:`, error);
+        return null;
+      }
+    }
+    
+    // 取得目標設定
+    async function getSettings(code) {
+      try {
+        const response = await fetch(`/settings/${code}`);
+        return await response.json();
+      } catch (error) {
+        console.error(`載入 ${code} 的設定失敗:`, error);
+        return {};
+      }
+    }
+
+    // 依年級顯示選手資料
+    async function renderByGrade(grade) {
+      const container = document.getElementById(`grade${grade}`);
+      const filtered = users.filter(u => u.grade == `${grade}年級`);
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="fitbit-note">無資料</p>';
+        return;
+      }
+      
+      // 顯示載入中訊息
+      container.innerHTML = '<p class="fitbit-note">載入中...</p>';
+      
+      // 獲取每個使用者的最後一筆紀錄和目標設定
+      const userRecords = await Promise.all(
+        filtered.map(async (user) => {
+          const record = await getLastRecord(user.code);
+          const settings = await getSettings(user.code);
+          return { user, record, settings };
+        })
+      );
+      
+      container.innerHTML = userRecords.map(({ user, record, settings }) => {
+        if (!record) return `<div class='fitbit-record'>${user.name}（${user.code}） <span class="fitbit-note">尚無資料</span></div>`;
+        
+        // 計算與目標體重的差距
+        let diffText = '';
+        let isAchieved = true;
+        
+        if (settings && settings.goalWeight) {
+          const diff = (record.weight - settings.goalWeight).toFixed(1);
+          diffText = ` (差距 ${diff > 0 ? '+' : ''}${diff} kg)`;
+          
+          // 判斷是否達標（目前體重是否達到目標體重）
+          if (settings.goalWeight < record.weight) {
+            // 減重目標，未達標
+            isAchieved = false;
+          }
+        }
+        
+        // 未達標者名字/編號顯示為紅色
+        const nameClass = !isAchieved ? 'not-achieved' : '';
+        
+        return `<div class='fitbit-record'><span class="${nameClass}">${user.name}（${user.code}）</span>：<span class="fitbit-highlight">${record.date} 體重 ${record.weight} kg${diffText}</span></div>`;
+      }).join('');
+    }
+
+    // 頁面載入時獲取資料
+    loadUsers();
+  </script>
+</body>
+</html>
